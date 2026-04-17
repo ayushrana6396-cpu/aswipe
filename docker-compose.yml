@@ -1,0 +1,11 @@
+services:
+  web:
+    image: nginx:latest
+    container_name: my_web
+    ports:
+      - "8081:80"
+    volumes:
+      - web_data:/usr/share/nginx/html
+
+volumes:
+  web_data:        

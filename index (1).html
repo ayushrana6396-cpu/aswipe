@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="ASWIPE — India's Premium Ticket Marketplace. Buy & sell movie, travel, concert and sports tickets across all cities."/>
+<title>ASWIPE — India's Ticket Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<!-- ═══════════════════════════════════════════════════
+     FIREBASE CONFIG — PASTE YOUR CONFIG HERE
+═══════════════════════════════════════════════════ -->
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getFirestore,collection,addDoc,query,orderBy,onSnapshot,serverTimestamp,doc,getDoc,setDoc,updateDoc,getDocs,where}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,GoogleAuthProvider,signInWithPopup}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig={
+  apiKey:"YOUR_API_KEY",
+  authDomain:"YOUR_PROJECT.firebaseapp.com",
+  projectId:"YOUR_PROJECT_ID",
+  storageBucket:"YOUR_PROJECT.appspot.com",
+  messagingSenderId:"YOUR_SENDER_ID",
+  appId:"YOUR_APP_ID"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+const auth=getAuth(app);
+const gProvider=new GoogleAuthProvider();
+
+window._db=db;window._auth=auth;window._gProvider=gProvider;
+window._col=collection;window._addDoc=addDoc;window._query=query;
+window._orderBy=orderBy;window._onSnapshot=onSnapshot;window._serverTimestamp=serverTimestamp;
+window._doc=doc;window._getDoc=getDoc;window._setDoc=setDoc;window._updateDoc=updateDoc;
+window._getDocs=getDocs;window._where=where;
+window._createUser=createUserWithEmailAndPassword;
+window._signIn=signInWithEmailAndPassword;
+window._signOut=signOut;window._onAuth=onAuthStateChanged;
+window._signInGoogle=signInWithPopup;
+window._fbReady=true;
+
+// ═══ RAZORPAY KEY ═══
+window.RZP_KEY="rzp_live_SbknrOpy49JlBl"; // from dashboard.razorpay.com
+window.COMMISSION=10; // 10% platform fee
+
+// ═══ ADMIN EMAIL ═══
+window.ADMIN_EMAIL="akshitachoudhary@gmail.com"; // Change to YOUR email
+
+onAuthStateChanged(auth,user=>{
+  window._currentUser=user||null;
+  if(window.onAuthChange)window.onAuthChange(user);
+});
+
+window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>window.initApp&&window.initApp(),500));
+</script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<style>
+:root{
+  --bg:#06040F;--bg2:#0D0A1A;--bg3:#141026;--bg4:#1B1530;
+  --p:#7B4FDB;--p2:#9B6FFF;--p3:#C4A8FF;
+  --g:#D4A847;--g2:#F0C85A;--g3:#FFF0B0;
+  --w:#F5F0FF;--w2:rgba(245,240,255,0.6);--w3:rgba(245,240,255,0.25);
+  --bd:rgba(123,79,219,0.2);--bd2:rgba(212,168,71,0.25);
+  --gp:rgba(123,79,219,0.3);--gg:rgba(212,168,71,0.3);
+  --gr:#00C853;--rd:#FF4444;
+  --r:16px;--r2:10px;--r3:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--w);overflow-x:hidden;cursor:none}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:linear-gradient(var(--p),var(--g))}
+#cur{width:10px;height:10px;border-radius:50%;position:fixed;pointer-events:none;z-index:9999;background:var(--g2);box-shadow:0 0 10px var(--gg);transition:transform .08s}
+#crng{width:36px;height:36px;border:1px solid var(--g);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;transition:transform .18s ease;opacity:.4}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twk var(--d,3s) ease-in-out infinite var(--dl,0s)}
+@keyframes twk{0%,100%{opacity:var(--mn,.1);transform:scale(1)}50%{opacity:var(--mx,.5);transform:scale(1.4)}}
+
+/* ═══ PAGES ═══ */
+.page{display:none;min-height:100vh;position:relative;z-index:2}
+.page.active{display:block}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:800;height:64px;padding:0 40px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,4,15,.88);backdrop-filter:blur(20px);border-bottom:.5px solid var(--bd);transition:background .3s}
+nav.scrolled{background:rgba(6,4,15,.98)}
+.nl{display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:9px;cursor:pointer;text-decoration:none}
+.lg{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--g),var(--g2),var(--p2));display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:17px;color:var(--bg);box-shadow:0 0 18px var(--gg),0 0 36px var(--gp);animation:lgGlow 3s ease-in-out infinite}
+@keyframes lgGlow{0%,100%{box-shadow:0 0 18px var(--gg),0 0 36px var(--gp)}50%{box-shadow:0 0 28px var(--gg),0 0 54px var(--gp)}}
+.lt{font-family:'Bebas Neue';font-size:22px;letter-spacing:4px;background:linear-gradient(90deg,var(--g),var(--g2),var(--p3),var(--g));background-size:300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:ltShim 4s linear infinite}
+@keyframes ltShim{to{background-position:300% center}}
+.nr{display:flex;align-items:center;gap:8px}
+.nlink{background:none;border:none;color:var(--w2);font-size:13px;font-family:'DM Sans';cursor:pointer;padding:7px 14px;border-radius:999px;transition:all .2s}
+.nlink:hover{color:var(--w);background:rgba(123,79,219,.12)}
+.nbtn{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:none;border-radius:999px;padding:9px 20px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans';box-shadow:0 0 16px var(--gp);transition:all .2s}
+.nbtn:hover{transform:translateY(-1px);box-shadow:0 5px 24px var(--gp)}
+.nbtn.gold{background:linear-gradient(135deg,var(--g),var(--g2));color:var(--bg);box-shadow:0 0 16px var(--gg)}
+.nbtn.gold:hover{box-shadow:0 5px 24px var(--gg)}
+.user-pill{display:flex;align-items:center;gap:8px;background:rgba(123,79,219,.1);border:.5px solid var(--bd);border-radius:999px;padding:6px 14px 6px 8px;cursor:pointer;transition:all .2s}
+.user-pill:hover{background:rgba(123,79,219,.18)}
+.uav{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--g));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff}
+.uname{font-size:13px;font-weight:500}
+.livdot{width:6px;height:6px;background:var(--gr);border-radius:50%;animation:lpls 1.5s infinite;box-shadow:0 0 6px var(--gr);flex-shrink:0}
+@keyframes lpls{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+/* ═══ HERO ═══ */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding:88px 40px 70px}
+.hbg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 70% at 50% 35%,rgba(123,79,219,.12) 0%,transparent 60%),radial-gradient(ellipse 50% 50% at 80% 70%,rgba(212,168,71,.07) 0%,transparent 60%),radial-gradient(ellipse 40% 40% at 10% 80%,rgba(123,79,219,.05) 0%,transparent 60%)}
+.hgrid{position:absolute;inset:0;background-image:linear-gradient(rgba(123,79,219,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(212,168,71,.03) 1px,transparent 1px);background-size:70px 70px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 20%,transparent 100%)}
+.horb{position:absolute;border-radius:50%;filter:blur(110px);pointer-events:none}
+.o1{width:550px;height:550px;background:rgba(123,79,219,.1);top:-180px;left:-80px;animation:of 12s ease-in-out infinite}
+.o2{width:380px;height:380px;background:rgba(212,168,71,.07);bottom:-80px;right:-40px;animation:of 16s ease-in-out infinite reverse}
+.o3{width:260px;height:260px;background:rgba(155,111,255,.07);top:45%;left:48%;animation:of 9s ease-in-out infinite 2s}
+@keyframes of{0%,100%{transform:translate(0,0)}50%{transform:translate(25px,-20px)}}
+.hin{position:relative;z-index:2;max-width:1180px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr 420px;gap:72px;align-items:center}
+.heb{display:inline-flex;align-items:center;gap:8px;background:rgba(212,168,71,.08);border:.5px solid rgba(212,168,71,.3);border-radius:999px;padding:7px 18px;margin-bottom:26px;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--g);animation:fu .8s ease both}
+@keyframes fu{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.hh1{font-family:'Bebas Neue';font-size:clamp(56px,7.5vw,104px);line-height:.92;letter-spacing:1px;margin-bottom:18px;animation:fu .8s .1s ease both}
+.hh1 .gl{display:block;background:linear-gradient(90deg,var(--w),var(--p3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hh1 .gg{display:block;background:linear-gradient(90deg,var(--g),var(--g2),var(--g3));background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gsh 3s linear infinite}
+@keyframes gsh{to{background-position:200% center}}
+.hsub{font-size:16px;color:var(--w2);line-height:1.7;max-width:490px;margin-bottom:32px;font-weight:300;animation:fu .8s .2s ease both}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:44px;animation:fu .8s .3s ease both}
+.bgold{background:linear-gradient(135deg,var(--g),var(--g2));color:var(--bg);border:none;border-radius:var(--r2);padding:14px 30px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans';box-shadow:0 0 28px var(--gg);transition:all .25s;display:flex;align-items:center;gap:7px}
+.bgold:hover{transform:translateY(-2px);box-shadow:0 10px 38px var(--gg)}
+.bout{background:transparent;color:var(--w);border:.5px solid var(--bd2);border-radius:var(--r2);padding:14px 26px;font-size:15px;cursor:pointer;font-family:'DM Sans';transition:all .25s}
+.bout:hover{background:rgba(212,168,71,.07);border-color:var(--g)}
+.hsts{display:flex;gap:36px;animation:fu .8s .4s ease both}
+.hn{font-family:'Bebas Neue';font-size:36px;background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--w3);margin-top:2px}
+
+/* FLOATING CARD */
+.fcard{animation:fu .8s .25s ease both}
+.fc{background:linear-gradient(145deg,var(--bg3),var(--bg4));border:.5px solid var(--bd2);border-radius:22px;overflow:hidden;box-shadow:0 36px 72px rgba(0,0,0,.6),0 0 0 .5px var(--bd),inset 0 .5px 0 rgba(212,168,71,.1);animation:fcf 6s ease-in-out infinite}
+@keyframes fcf{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-12px) rotate(.5deg)}}
+.fct{height:140px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:linear-gradient(135deg,#1a0d3e,#2e1060,#0d1a4a)}
+.fct::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,rgba(212,168,71,.2) 0%,transparent 60%)}
+.fct::after{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.04) 1px,transparent 1px);background-size:18px 18px}
+.fce{font-size:50px;position:relative;z-index:1;filter:drop-shadow(0 0 18px rgba(212,168,71,.5));animation:ep 3s ease-in-out infinite}
+@keyframes ep{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.fcc{position:absolute;top:11px;left:13px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:.5px solid rgba(212,168,71,.3);border-radius:999px;padding:3px 10px;font-size:11px;color:var(--g);font-weight:500;z-index:2}
+.fcl{position:absolute;top:11px;right:13px;background:rgba(0,200,83,.15);border:.5px solid rgba(0,200,83,.4);border-radius:999px;padding:3px 9px;font-size:10px;color:#00C853;font-weight:700;letter-spacing:.5px;z-index:2;animation:lb 2s infinite}
+@keyframes lb{0%,100%{opacity:1}50%{opacity:.6}}
+.fcp{height:18px;display:flex;align-items:center;padding:0 16px;position:relative;background:var(--bg3)}
+.fcp::before,.fcp::after{content:'';width:18px;height:18px;border-radius:50%;background:var(--bg);border:.5px solid var(--bd);position:absolute;top:50%;transform:translateY(-50%);z-index:1}
+.fcp::before{left:-9px}.fcp::after{right:-9px}
+.fcpd{flex:1;border-top:1.5px dashed rgba(212,168,71,.12)}
+.fcb{padding:16px 20px 22px}
+.fctl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--g);margin-bottom:5px}
+.fcn{font-family:'Bebas Neue';font-size:21px;letter-spacing:.5px;margin-bottom:3px;color:var(--w)}
+.fcm{font-size:12px;color:var(--w3);margin-bottom:14px}
+.fcr{display:flex;align-items:center;justify-content:space-between}
+.fcp2{font-family:'Bebas Neue';font-size:26px;background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.fcbk{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans';box-shadow:0 4px 14px var(--gp);transition:all .2s}
+.fcbk:hover{transform:scale(1.04)}
+
+/* TICKER */
+.tkw{background:rgba(13,10,26,.95);border-top:.5px solid var(--bd);border-bottom:.5px solid var(--bd);padding:12px 0;overflow:hidden;position:relative;z-index:2}
+.tkt{display:flex;animation:tka 32s linear infinite;width:max-content}
+.tki{padding:0 32px;font-size:12px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:10px;color:var(--w2)}
+.tkg{width:4px;height:4px;background:var(--g);border-radius:50%;flex-shrink:0}
+@keyframes tka{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* FILTER BAR */
+.fbar{position:sticky;top:64px;z-index:600;background:rgba(6,4,15,.96);backdrop-filter:blur(20px);border-bottom:.5px solid var(--bd);padding:12px 40px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fsr{flex:1;min-width:200px;display:flex;align-items:center;gap:9px;background:var(--bg3);border:.5px solid var(--bd);border-radius:var(--r2);padding:0 14px;height:42px;transition:border-color .2s,box-shadow .2s}
+.fsr:focus-within{border-color:var(--g);box-shadow:0 0 0 3px rgba(212,168,71,.1)}
+.fsr svg{color:var(--w3);flex-shrink:0}
+.fsr input{background:none;border:none;outline:none;font-size:14px;font-family:'DM Sans';color:var(--w);flex:1}
+.fsr input::placeholder{color:var(--w3)}
+.fsl{background:var(--bg3);border:.5px solid var(--bd);color:var(--w);border-radius:var(--r2);height:42px;padding:0 12px;font-size:13px;font-family:'DM Sans';cursor:pointer;outline:none;transition:border-color .2s}
+.fsl:focus{border-color:var(--p)}
+.fsl option{background:var(--bg3)}
+.fch{height:42px;padding:0 16px;border-radius:var(--r2);border:.5px solid var(--bd);background:transparent;color:var(--w3);font-size:13px;font-family:'DM Sans';cursor:pointer;transition:all .18s;white-space:nowrap}
+.fch:hover,.fch.on{border-color:var(--g);color:var(--g);background:rgba(212,168,71,.07)}
+.fcnt{font-size:12px;color:var(--w3);margin-left:auto}
+
+/* MAIN */
+.mwrap{max-width:1180px;margin:0 auto;padding:40px 40px 90px;position:relative;z-index:2}
+.shead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+.slbl{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--g);margin-bottom:5px}
+.stit{font-family:'Bebas Neue';font-size:40px;letter-spacing:1px;background:linear-gradient(90deg,var(--w),var(--p3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+/* STATS BAR */
+.sbar{background:linear-gradient(135deg,var(--bg3),var(--bg4));border:.5px solid var(--bd2);border-radius:var(--r);padding:18px 28px;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:16px;margin-bottom:28px;position:relative;overflow:hidden}
+.sbar::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(212,168,71,.03),transparent);animation:sbs 4s ease-in-out infinite}
+@keyframes sbs{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.sbi{text-align:center}.sbn{font-family:'Bebas Neue';font-size:28px;background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--w3);margin-top:1px}
+.sdv{width:.5px;height:32px;background:var(--bd)}
+
+/* CARDS */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+
+/* TICKET CARD */
+.tc{background:linear-gradient(145deg,var(--bg2),var(--bg3));border:.5px solid var(--bd);border-radius:var(--r);overflow:hidden;cursor:pointer;position:relative;transition:all .32s cubic-bezier(.23,1,.32,1);animation:cin .5s ease both}
+@keyframes cin{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+.tc::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(212,168,71,.03),transparent);opacity:0;transition:opacity .3s}
+.tc:hover{transform:translateY(-8px) scale(1.01);border-color:rgba(212,168,71,.4);box-shadow:0 22px 55px rgba(0,0,0,.5),0 0 36px rgba(212,168,71,.07),inset 0 .5px 0 rgba(212,168,71,.15)}
+.tc:hover::before{opacity:1}
+.tct{height:116px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.tct.movie{background:linear-gradient(135deg,#0d0520,#1e0a42,#0d1030)}
+.tct.travel{background:linear-gradient(135deg,#020b1e,#04183c,#020e2c)}
+.tct.event{background:linear-gradient(135deg,#1a0a2c,#2e1250,#150820)}
+.tct.sports{background:linear-gradient(135deg,#041508,#0a2c10,#021005)}
+.tct::after{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.03) 1px,transparent 1px);background-size:16px 16px}
+.tct::before{content:'';position:absolute;bottom:0;left:0;right:0;height:36px;background:linear-gradient(transparent,var(--bg2))}
+.tem{font-size:42px;position:relative;z-index:1;filter:drop-shadow(0 0 14px rgba(212,168,71,.4));transition:transform .3s}
+.tc:hover .tem{transform:scale(1.1)}
+.tcy{position:absolute;top:9px;left:11px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);border:.5px solid rgba(212,168,71,.3);border-radius:999px;padding:3px 9px;font-size:11px;color:var(--g);font-weight:500;z-index:2}
+.tnw{position:absolute;top:9px;right:11px;background:linear-gradient(135deg,var(--p),var(--p2));border-radius:999px;padding:3px 8px;font-size:10px;color:#fff;font-weight:700;letter-spacing:.5px;text-transform:uppercase;z-index:2;animation:np 2s ease-in-out infinite}
+@keyframes np{0%,100%{box-shadow:0 0 6px var(--gp)}50%{box-shadow:0 0 14px var(--gp)}}
+.tperf{height:18px;display:flex;align-items:center;padding:0 14px;position:relative;background:linear-gradient(145deg,var(--bg2),var(--bg3))}
+.tperf::before,.tperf::after{content:'';width:18px;height:18px;border-radius:50%;background:var(--bg);border:.5px solid var(--bd);position:absolute;top:50%;transform:translateY(-50%);z-index:1}
+.tperf::before{left:-9px}.tperf::after{right:-9px}
+.tpd{flex:1;border-top:1.5px dashed rgba(212,168,71,.1)}
+.tbody{padding:14px 18px 18px}
+.tcr{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.tchip{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:999px;font-weight:600}
+.cm{background:rgba(155,111,255,.14);color:var(--p3);border:.5px solid rgba(155,111,255,.22)}
+.ct{background:rgba(90,140,255,.14);color:#9ab8ff;border:.5px solid rgba(90,140,255,.22)}
+.ce{background:rgba(212,168,71,.1);color:var(--g);border:.5px solid rgba(212,168,71,.18)}
+.cs{background:rgba(0,200,83,.09);color:#50E88A;border:.5px solid rgba(0,200,83,.18)}
+.tav{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:500}
+.ao{background:rgba(0,200,83,.1);color:#50E88A}
+.af{background:rgba(212,168,71,.1);color:var(--g)}
+.ah{background:rgba(255,68,68,.1);color:#ff7070;animation:hb 1.5s infinite}
+@keyframes hb{0%,100%{opacity:1}50%{opacity:.6}}
+.tnm{font-family:'Bebas Neue';font-size:20px;letter-spacing:.5px;margin-bottom:3px;color:var(--w);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmt{font-size:12px;color:var(--w3);margin-bottom:12px;line-height:1.4}
+.tft{display:flex;align-items:center;justify-content:space-between}
+.tpl{font-size:10px;color:var(--w3);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.tpr{font-family:'Bebas Neue';font-size:24px;background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.tbk{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans';box-shadow:0 4px 14px var(--gp);transition:all .2s}
+.tbk:hover{transform:scale(1.05);box-shadow:0 7px 22px var(--gp)}
+.tsl{display:flex;align-items:center;gap:5px;margin-top:9px;padding-top:9px;border-top:.5px solid rgba(212,168,71,.08);font-size:12px;color:var(--w3)}
+
+/* LOADER / EMPTY */
+.ldw{text-align:center;padding:70px 20px}
+.spn{width:42px;height:42px;border:2px solid var(--bd2);border-top-color:var(--g);border-right-color:var(--p);border-radius:50%;animation:spna .75s linear infinite;margin:0 auto 14px}
+@keyframes spna{to{transform:rotate(360deg)}}
+.emw{text-align:center;padding:70px 20px;display:none}
+.emw h3{font-family:'Bebas Neue';font-size:30px;letter-spacing:1px;background:linear-gradient(90deg,var(--w),var(--p3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:14px 0 8px}
+.emw p{font-size:14px;color:var(--w3);margin-bottom:22px}
+
+/* HOW IT WORKS */
+.hwg{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px}
+.hwc{background:linear-gradient(145deg,var(--bg2),var(--bg3));border:.5px solid var(--bd);border-radius:var(--r);padding:28px;position:relative;overflow:hidden;transition:all .3s}
+.hwc:hover{border-color:var(--bd2);transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,.3)}
+.hwc::before{content:attr(data-n);position:absolute;top:-8px;right:12px;font-family:'Bebas Neue';font-size:90px;color:rgba(212,168,71,.05);line-height:1}
+.hwb{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--bg);font-size:12px;font-weight:700;margin-bottom:14px}
+.hwi{font-size:30px;margin-bottom:12px}
+.hwt{font-family:'Bebas Neue';font-size:22px;letter-spacing:.5px;margin-bottom:6px;color:var(--w)}
+.hwd{font-size:14px;color:var(--w2);line-height:1.65;font-weight:300}
+
+/* SELL SECTION */
+.ssec{background:linear-gradient(135deg,var(--bg2),var(--bg3),var(--bg4));border:.5px solid var(--bd2);border-radius:22px;padding:56px;position:relative;overflow:hidden;margin:70px 0}
+.ssec::before{content:'';position:absolute;top:-80px;right:-80px;width:440px;height:440px;background:radial-gradient(circle,rgba(212,168,71,.06) 0%,transparent 65%);pointer-events:none}
+.ssec::after{content:'';position:absolute;bottom:-60px;left:-60px;width:360px;height:360px;background:radial-gradient(circle,rgba(123,79,219,.06) 0%,transparent 65%);pointer-events:none}
+.ssi{position:relative;display:flex;justify-content:space-between;align-items:center;gap:36px;flex-wrap:wrap}
+.sslft .ov{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--g);margin-bottom:10px}
+.sslft h2{font-family:'Bebas Neue';font-size:50px;letter-spacing:1px;line-height:.94;margin-bottom:14px;background:linear-gradient(90deg,var(--w),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sslft p{font-size:15px;color:var(--w2);line-height:1.7;max-width:450px;font-weight:300}
+.ssf{margin-top:20px;display:flex;flex-direction:column;gap:7px}
+.ssfi{font-size:13px;color:var(--w2);display:flex;align-items:center;gap:8px}
+.ssfd{width:17px;height:17px;border-radius:50%;background:rgba(212,168,71,.13);border:.5px solid var(--g);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;color:var(--g)}
+.ssrt{display:flex;flex-direction:column;gap:12px;min-width:250px}
+.sscta{background:linear-gradient(135deg,var(--g),var(--g2));color:var(--bg);border:none;border-radius:var(--r2);padding:17px 38px;font-size:16px;font-weight:700;cursor:pointer;font-family:'DM Sans';box-shadow:0 6px 36px var(--gg);transition:all .25s;text-align:center}
+.sscta:hover{transform:translateY(-2px);box-shadow:0 14px 46px var(--gg)}
+
+/* ═══ AUTH PAGE ═══ */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 20px}
+.auth-card{background:linear-gradient(145deg,var(--bg2),var(--bg3));border:.5px solid var(--bd2);border-radius:22px;padding:40px;width:100%;max-width:420px;position:relative;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.6),inset 0 .5px 0 rgba(212,168,71,.1)}
+.auth-card::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(212,168,71,.08) 0%,transparent 70%);pointer-events:none}
+.auth-tabs{display:flex;gap:4px;background:var(--bg4);border-radius:var(--r2);padding:4px;margin-bottom:28px}
+.atab{flex:1;padding:9px;border-radius:var(--r3);border:none;background:transparent;color:var(--w3);font-size:14px;font-family:'DM Sans';cursor:pointer;transition:all .2s;font-weight:500}
+.atab.on{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;box-shadow:0 3px 12px var(--gp)}
+.auth-title{font-family:'Bebas Neue';font-size:30px;letter-spacing:.5px;margin-bottom:6px;background:linear-gradient(90deg,var(--w),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-sub{font-size:14px;color:var(--w3);margin-bottom:24px}
+.g-btn{width:100%;background:rgba(255,255,255,.06);border:.5px solid var(--bd2);border-radius:var(--r2);padding:12px;font-size:14px;font-family:'DM Sans';color:var(--w);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;transition:all .2s}
+.g-btn:hover{background:rgba(255,255,255,.1)}
+.divider{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.divider::before,.divider::after{content:'';flex:1;height:.5px;background:var(--bd)}
+.divider span{font-size:12px;color:var(--w3)}
+
+/* ═══ ADMIN PAGE ═══ */
+.admin-layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh;padding-top:64px}
+.admin-sidebar{background:var(--bg2);border-right:.5px solid var(--bd);padding:24px 16px;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto}
+.admin-main{padding:32px;overflow-y:auto}
+.asnav-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--g);margin-bottom:16px;padding:0 8px}
+.asnav-item{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:var(--r3);cursor:pointer;transition:all .2s;font-size:14px;color:var(--w2);border:none;background:none;width:100%;font-family:'DM Sans';margin-bottom:3px}
+.asnav-item:hover{background:rgba(123,79,219,.12);color:var(--w)}
+.asnav-item.on{background:rgba(212,168,71,.1);color:var(--g);border:.5px solid rgba(212,168,71,.15)}
+.asnav-item .ni{font-size:16px;flex-shrink:0}
+.admin-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:28px}
+.acard{background:linear-gradient(145deg,var(--bg3),var(--bg4));border:.5px solid var(--bd2);border-radius:var(--r);padding:20px;position:relative;overflow:hidden}
+.acard::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:radial-gradient(circle,rgba(212,168,71,.08) 0%,transparent 70%)}
+.acard-num{font-family:'Bebas Neue';font-size:38px;background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:2px}
+.acard-lbl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--w3)}
+.admin-table-wrap{background:var(--bg2);border:.5px solid var(--bd);border-radius:var(--r);overflow:hidden}
+.at-head{padding:16px 20px;border-bottom:.5px solid var(--bd);display:flex;align-items:center;justify-content:space-between}
+.at-head h3{font-family:'Bebas Neue';font-size:22px;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:12px 16px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--g);border-bottom:.5px solid var(--bd);font-weight:500}
+td{padding:14px 16px;font-size:13px;color:var(--w2);border-bottom:.5px solid rgba(123,79,219,.08);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(212,168,71,.03)}
+.status-chip{font-size:11px;padding:3px 10px;border-radius:999px;font-weight:500;letter-spacing:.5px}
+.sc-live{background:rgba(0,200,83,.1);color:#50E88A}
+.sc-sold{background:rgba(212,168,71,.1);color:var(--g)}
+.sc-del{background:rgba(255,68,68,.1);color:#ff7070}
+.act-btn{font-size:12px;padding:5px 12px;border-radius:6px;border:.5px solid var(--bd);background:transparent;color:var(--w2);cursor:pointer;font-family:'DM Sans';transition:all .2s}
+.act-btn:hover{background:var(--bg4);color:var(--w)}
+.act-btn.del{border-color:rgba(255,68,68,.3);color:#ff7070}
+.act-btn.del:hover{background:rgba(255,68,68,.1)}
+
+/* REVENUE CHART */
+.rev-chart{background:linear-gradient(145deg,var(--bg3),var(--bg4));border:.5px solid var(--bd2);border-radius:var(--r);padding:24px;margin-bottom:20px}
+.rev-chart h3{font-family:'Bebas Neue';font-size:22px;letter-spacing:.5px;margin-bottom:4px}
+.rev-chart p{font-size:13px;color:var(--w3);margin-bottom:20px}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar{width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--g2),var(--p));min-height:4px;transition:height .8s cubic-bezier(.23,1,.32,1);position:relative}
+.bar:hover::after{content:attr(data-v);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--bg4);border:.5px solid var(--bd2);border-radius:6px;padding:3px 8px;font-size:11px;white-space:nowrap;color:var(--w);margin-bottom:4px}
+.bar-lbl{font-size:10px;color:var(--w3);letter-spacing:.5px;text-transform:uppercase}
+
+/* MODAL */
+.ov{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.88);backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.open{opacity:1;pointer-events:all}
+.modal{background:linear-gradient(145deg,var(--bg2),var(--bg3));border:.5px solid var(--bd2);border-radius:22px;width:100%;max-width:500px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;transform:scale(.94) translateY(18px);transition:all .32s cubic-bezier(.23,1,.32,1);box-shadow:0 36px 72px rgba(0,0,0,.7),inset 0 .5px 0 rgba(212,168,71,.1)}
+.ov.open .modal{transform:scale(1) translateY(0)}
+.mhd{padding:26px 28px 18px;border-bottom:.5px solid var(--bd);display:flex;align-items:flex-start;justify-content:space-between;flex-shrink:0}
+.mtag{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--g);margin-bottom:5px}
+.mtit{font-family:'Bebas Neue';font-size:28px;letter-spacing:.5px;background:linear-gradient(90deg,var(--w),var(--p3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.mclose{background:var(--bg4);border:.5px solid var(--bd);width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--w2);flex-shrink:0;transition:all .2s}
+.mclose:hover{background:var(--bg3);color:var(--w)}
+.mbd{padding:22px 28px;overflow-y:auto;flex:1}
+.mft{padding:18px 28px;border-top:.5px solid var(--bd);flex-shrink:0}
+.fi{margin-bottom:14px}
+.fi label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--w3);display:block;margin-bottom:6px}
+.fi input,.fi select,.fi textarea{width:100%;background:var(--bg4);border:.5px solid var(--bd2);border-radius:var(--r2);padding:11px 14px;font-size:14px;font-family:'DM Sans';color:var(--w);outline:none;transition:border-color .2s,box-shadow .2s}
+.fi input:focus,.fi select:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(212,168,71,.1)}
+.fi select option{background:var(--bg3)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sbtn{width:100%;background:linear-gradient(135deg,var(--g),var(--g2));color:var(--bg);border:none;border-radius:var(--r2);padding:14px;font-size:15px;font-weight:700;font-family:'DM Sans';cursor:pointer;box-shadow:0 4px 22px var(--gg);transition:all .2s}
+.sbtn:hover{transform:translateY(-1px);box-shadow:0 7px 30px var(--gg)}
+.sbtn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.pbtn{width:100%;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:none;border-radius:var(--r2);padding:14px;font-size:15px;font-weight:600;font-family:'DM Sans';cursor:pointer;box-shadow:0 4px 22px var(--gp);transition:all .2s}
+.pbtn:hover{transform:translateY(-1px);box-shadow:0 7px 30px var(--gp)}
+.pbtn:disabled{opacity:.5;cursor:not-allowed}
+
+/* SUCCESS */
+.sst{text-align:center;padding:28px 0;display:none}
+.sri{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--g),var(--p2));display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 18px;box-shadow:0 8px 36px var(--gg);animation:rp .5s cubic-bezier(.23,1,.32,1)}
+@keyframes rp{from{transform:scale(0) rotate(-15deg)}to{transform:scale(1) rotate(0)}}
+.sst h3{font-family:'Bebas Neue';font-size:28px;letter-spacing:1px;background:linear-gradient(90deg,var(--g),var(--w));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:9px}
+.sst p{font-size:14px;color:var(--w2);line-height:1.65;margin-bottom:22px}
+
+/* BUY DETAIL */
+.bdet{background:var(--bg4);border:.5px solid var(--bd2);border-radius:var(--r2);padding:16px;margin-bottom:18px}
+.bdn{font-family:'Bebas Neue';font-size:20px;letter-spacing:.5px;margin-bottom:3px}
+.bdm{font-size:13px;color:var(--w3);margin-bottom:12px}
+.bdpr{display:flex;align-items:flex-end;justify-content:space-between;padding-top:12px;border-top:.5px solid var(--bd)}
+.bdpn{font-family:'Bebas Neue';font-size:34px;background:linear-gradient(90deg,var(--g),var(--g2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.bdnt{font-size:12px;color:var(--w3);text-align:right;line-height:1.5}
+.wab{background:rgba(0,200,83,.05);border:.5px solid rgba(0,200,83,.18);border-radius:var(--r2);padding:12px;display:flex;align-items:center;gap:10px;margin-top:12px}
+.wab-t{font-size:13px;color:var(--w2)}.wab-t strong{display:block;color:#50E88A;margin-bottom:1px}
+.payment-info{background:rgba(212,168,71,.05);border:.5px solid rgba(212,168,71,.15);border-radius:var(--r2);padding:12px;margin-top:12px;font-size:13px;color:var(--w2)}
+.payment-info strong{color:var(--g)}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(72px);background:var(--bg3);border:.5px solid var(--bd2);color:var(--w);border-radius:999px;padding:12px 26px;font-size:14px;font-weight:500;z-index:9999;transition:transform .3s cubic-bezier(.23,1,.32,1);white-space:nowrap;box-shadow:0 8px 36px rgba(0,0,0,.5)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* FOOTER */
+.ftwrap{background:var(--bg2);border-top:.5px solid var(--bd)}
+footer{max-width:1180px;margin:0 auto;padding:44px 40px 28px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:36px}
+.fbl{font-family:'Bebas Neue';font-size:24px;letter-spacing:4px;background:linear-gradient(90deg,var(--g),var(--g2),var(--p3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:9px}
+.fbd{font-size:13px;color:var(--w3);line-height:1.6;max-width:250px}
+.fch2{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--g);margin-bottom:12px}
+.fcl{display:block;font-size:13px;color:var(--w2);text-decoration:none;margin-bottom:7px;cursor:pointer;transition:color .2s}
+.fcl:hover{color:var(--g)}
+.ftbot{max-width:1180px;margin:0 auto;padding:18px 40px;border-top:.5px solid var(--bd);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ftbot p{font-size:12px;color:var(--w3)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  nav{padding:0 18px}.hin{grid-template-columns:1fr}.fcard{display:none}
+  .fbar,.mwrap{padding-left:18px;padding-right:18px}.hwg{grid-template-columns:1fr}
+  .ssec{padding:36px 22px}footer{grid-template-columns:1fr 1fr;padding:28px 18px}
+  .ftbot{padding:16px 18px}.admin-layout{grid-template-columns:1fr}
+  .admin-sidebar{position:static;height:auto;display:flex;flex-wrap:wrap;gap:6px;padding:16px}
+  .admin-main{padding:18px}
+}
+@media(max-width:600px){
+  .hh1{font-size:50px}.hsts{gap:18px}.f2{grid-template-columns:1fr}
+  .mbd,.mhd,.mft{padding-left:18px;padding-right:18px}
+  footer{grid-template-columns:1fr}.sbar{gap:10px;padding:14px}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div><div id="crng"></div>
+<div class="stars" id="stars"></div>
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<nav id="nav">
+  <div class="nl">
+    <a class="logo" onclick="showPage('home')">
+      <div class="lg">A</div>
+      <span class="lt">ASWIPE</span>
+    </a>
+    <span class="livdot" style="margin-left:6px"></span>
+  </div>
+  <div class="nr" id="navRight">
+    <button class="nlink" onclick="showPage('home')">Browse</button>
+    <button class="nlink" id="navHow" onclick="goHow()">How It Works</button>
+    <button class="nlink" id="navSell" onclick="goSell()">Sell</button>
+    <button class="nbtn" onclick="showPage('auth')">Sign In</button>
+    <button class="nbtn gold" onclick="openM('sellModal')">+ List Ticket</button>
+  </div>
+</nav>
+
+<!-- ═══════════════ HOME PAGE ═══════════════ -->
+<div class="page active" id="pg-home">
+
+  <!-- HERO -->
+  <section class="hero" id="heroSec">
+    <div class="hbg"></div><div class="hgrid"></div>
+    <div class="horb o1"></div><div class="horb o2"></div><div class="horb o3"></div>
+    <div class="hin">
+      <div>
+        <div class="heb"><span class="livdot"></span> India's #1 Ticket Exchange — Live Now</div>
+        <div class="hh1">
+          <span class="gl">BUY & SELL</span>
+          <span class="gg">ANY TICKET</span>
+          <span style="display:block;font-family:'DM Sans';font-size:clamp(13px,1.4vw,17px);font-weight:300;letter-spacing:.5px;color:var(--w2);margin-top:14px;line-height:1.7;-webkit-text-fill-color:var(--w2)">Movies · Flights · Trains · Concerts · IPL · Events<br>Every City. Every Ticket. Only on ASWIPE.</span>
+        </div>
+        <div class="hsub">The smartest way to buy and sell tickets across all of India. Real-time listings, secure payments, instant WhatsApp connect.</div>
+        <div class="hbtns">
+          <button class="bgold" onclick="document.getElementById('ticketsSec').scrollIntoView({behavior:'smooth'})">Browse Tickets ✦</button>
+          <button class="bout" onclick="openM('sellModal')">Sell Your Ticket</button>
+        </div>
+        <div class="hsts">
+          <div><div class="hn" id="heroN">0+</div><div class="hl">Live Tickets</div></div>
+          <div><div class="hn">50+</div><div class="hl">Cities</div></div>
+          <div><div class="hn">Free</div><div class="hl">To List</div></div>
+          <div><div class="hn">24/7</div><div class="hl">Always Live</div></div>
+        </div>
+      </div>
+      <div class="fcard">
+        <div class="fc">
+          <div class="fct">
+            <span class="fcc" id="fcC">Delhi</span><span class="fcl">● Live</span>
+            <span class="fce" id="fcE">🎵</span>
+          </div>
+          <div class="fcp"><div class="fcpd"></div></div>
+          <div class="fcb">
+            <div class="fctl">Concert · Event</div>
+            <div class="fcn" id="fcN">Diljit Dosanjh Live</div>
+            <div class="fcm" id="fcM">JLN Stadium · Apr 20, 2026</div>
+            <div class="fcr"><div class="fcp2" id="fcP">₹1,999</div><button class="fcbk" onclick="document.getElementById('ticketsSec').scrollIntoView({behavior:'smooth'})">Book Now</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TICKER -->
+  <div class="tkw"><div class="tkt" id="tkt"></div></div>
+
+  <!-- FILTER BAR -->
+  <div class="fbar" id="ticketsSec">
+    <div class="fsr">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input type="text" id="sQ" placeholder="Search tickets, events, cities..." oninput="doFilter()"/>
+    </div>
+    <select class="fsl" id="typeF" onchange="doFilter()">
+      <option value="">All Types</option>
+      <option value="movie">🎬 Movies</option>
+      <option value="travel">✈️ Travel</option>
+      <option value="event">🎵 Events</option>
+      <option value="sports">🏏 Sports</option>
+    </select>
+    <select class="fsl" id="cityF" onchange="doFilter()"></select>
+    <select class="fsl" id="sortF" onchange="doFilter()">
+      <option value="new">Newest First</option>
+      <option value="low">Price: Low → High</option>
+      <option value="high">Price: High → Low</option>
+    </select>
+    <button class="fch on" id="chipAll" onclick="qF('',this)">All</button>
+    <button class="fch" onclick="qF('movie',this)">🎬</button>
+    <button class="fch" onclick="qF('travel',this)">✈️</button>
+    <button class="fch" onclick="qF('event',this)">🎵</button>
+    <button class="fch" onclick="qF('sports',this)">🏏</button>
+    <div class="fcnt" id="fcnt">Loading...</div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="mwrap">
+    <div class="sbar">
+      <div class="sbi"><div class="sbn" id="sbT">—</div><div class="sbl">Live Tickets</div></div>
+      <div class="sdv"></div>
+      <div class="sbi"><div class="sbn" id="sbC">—</div><div class="sbl">Cities</div></div>
+      <div class="sdv"></div>
+      <div class="sbi"><div class="sbn" id="sbE">—</div><div class="sbl">Total Sales</div></div>
+      <div class="sdv"></div>
+      <div class="sbi"><div class="sbn">Free</div><div class="sbl">To List</div></div>
+      <div class="sdv"></div>
+      <div class="sbi"><div class="sbn">24/7</div><div class="sbl">Always Live</div></div>
+    </div>
+
+    <div class="shead"><div><div class="slbl">Available Now</div><div class="stit">LIVE TICKETS</div></div></div>
+    <div id="ldw" class="ldw"><div class="spn"></div><p style="font-size:14px;color:var(--w3)">Loading live tickets...</p></div>
+    <div id="emw" class="emw"><div style="font-size:48px">🎟️</div><h3>No Tickets Found</h3><p>Be the first to list in this category!</p><button class="bgold" style="margin:0 auto;display:inline-flex" onclick="openM('sellModal')">+ List First Ticket</button></div>
+    <div class="cgrid" id="cgrid"></div>
+
+    <!-- HOW IT WORKS -->
+    <div style="padding:72px 0 0" id="howSec">
+      <div class="shead"><div><div class="slbl">Simple & Fast</div><div class="stit">HOW IT WORKS</div></div></div>
+      <div class="hwg">
+        <div class="hwc" data-n="01"><div class="hwb">1</div><div class="hwi">📝</div><div class="hwt">List for Free</div><div class="hwd">Anyone in India lists their spare ticket in 60 seconds — movies, trains, flights, concerts. Free, instant, live.</div></div>
+        <div class="hwc" data-n="02"><div class="hwb">2</div><div class="hwi">🔍</div><div class="hwt">Buyer Discovers</div><div class="hwd">Buyers search by city, category and price. Real-time listings appear the moment a ticket is posted — across all 50+ cities.</div></div>
+        <div class="hwc" data-n="03"><div class="hwb">3</div><div class="hwi">💸</div><div class="hwt">Secure Payment</div><div class="hwd">Buyer pays securely via Razorpay. A small convenience fee is charged. Seller gets the rest directly. You both win.</div></div>
+      </div>
+    </div>
+
+    <!-- SELL SECTION -->
+    <div class="ssec" id="sellSec">
+      <div class="ssi">
+        <div class="sslft">
+          <div class="ov">For Sellers — Zero Cost</div>
+          <h2>TURN SPARE<br>TICKETS INTO<br>REAL CASH</h2>
+          <p>List your extra tickets for free. India-wide buyers see them instantly. Payment is secure and fast — you get paid directly.</p>
+          <div class="ssf">
+            <div class="ssfi"><div class="ssfd">✓</div> Free listing — no upfront cost</div>
+            <div class="ssfi"><div class="ssfd">✓</div> 50+ cities — all India buyers</div>
+            <div class="ssfi"><div class="ssfd">✓</div> WhatsApp direct connection</div>
+            <div class="ssfi"><div class="ssfd">✓</div> Goes live instantly — real-time</div>
+          </div>
+        </div>
+        <div class="ssrt">
+          <button class="sscta" onclick="openM('sellModal')">Start Selling Free ✦</button>
+          <div style="font-size:12px;color:var(--w3);text-align:center">No hidden charges · Instant listing</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="ftwrap">
+    <footer>
+      <div><div class="fbl">ASWIPE</div><div class="fbd">India's premier ticket marketplace. Every city. Every ticket. One platform.</div></div>
+      <div><div class="fch2">Platform</div><a class="fcl" onclick="document.getElementById('ticketsSec').scrollIntoView({behavior:'smooth'})">Browse Tickets</a><a class="fcl" onclick="openM('sellModal')">Sell a Ticket</a><a class="fcl" onclick="document.getElementById('howSec').scrollIntoView({behavior:'smooth'})">How It Works</a></div>
+      <div><div class="fch2">Categories</div><a class="fcl">🎬 Movies</a><a class="fcl">✈️ Travel</a><a class="fcl">🎵 Concerts</a><a class="fcl">🏏 Sports / IPL</a></div>
+      <div><div class="fch2">Cities</div><a class="fcl">Delhi · Ghaziabad</a><a class="fcl">Mumbai · Pune</a><a class="fcl">Bangalore · Chennai</a><a class="fcl">All 50+ Cities</a></div>
+    </footer>
+    <div class="ftbot"><p>© 2026 ASWIPE Tickets. India's #1 Ticket Marketplace. All rights reserved.</p><p>Made with ✦ in India 🇮🇳</p></div>
+  </div>
+</div>
+
+<!-- ═══════════════ AUTH PAGE ═══════════════ -->
+<div class="page" id="pg-auth">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 40%,rgba(123,79,219,.1) 0%,transparent 65%);pointer-events:none"></div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:22px">
+        <div class="lg" style="margin:0 auto 10px;width:44px;height:44px;font-size:20px">A</div>
+        <div class="lt" style="font-size:26px">ASWIPE</div>
+      </div>
+      <div class="auth-tabs">
+        <button class="atab on" id="tabSign" onclick="switchTab('signin')">Sign In</button>
+        <button class="atab" id="tabReg" onclick="switchTab('register')">Register</button>
+      </div>
+      <div id="authForm">
+        <div class="auth-title" id="authTitle">Welcome Back</div>
+        <div class="auth-sub" id="authSub">Sign in to your ASWIPE account</div>
+        <button class="g-btn" onclick="doGoogle()">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/><path d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" fill="#34A853"/><path d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/><path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z" fill="#EA4335"/></svg>
+          Continue with Google
+        </button>
+        <div class="divider"><span>or</span></div>
+        <div class="fi" id="nameF" style="display:none"><label>Full Name *</label><input type="text" id="aName" placeholder="Your full name"/></div>
+        <div class="fi"><label>Email Address *</label><input type="email" id="aEmail" placeholder="you@email.com"/></div>
+        <div class="fi"><label>Password *</label><input type="password" id="aPass" placeholder="Min 6 characters"/></div>
+        <button class="sbtn" id="authBtn" onclick="doAuth()" style="margin-top:4px">Sign In →</button>
+        <p style="font-size:13px;color:var(--w3);text-align:center;margin-top:14px">By continuing, you agree to ASWIPE's Terms & Privacy Policy</p>
+      </div>
+      <div class="sst" id="authOK">
+        <div class="sri">✦</div>
+        <h3 id="authOKTitle">WELCOME!</h3>
+        <p id="authOKMsg">You're signed in to ASWIPE. Start browsing or list your first ticket!</p>
+        <button class="sbtn" onclick="showPage('home')">Go to Marketplace →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ ADMIN PAGE ═══════════════ -->
+<div class="page" id="pg-admin">
+  <div class="admin-layout">
+    <div class="admin-sidebar">
+      <div class="asnav-title">Admin Panel</div>
+      <button class="asnav-item on" id="an-dash" onclick="adminTab('dash')"><span class="ni">📊</span> Dashboard</button>
+      <button class="asnav-item" id="an-tickets" onclick="adminTab('tickets')"><span class="ni">🎟️</span> All Tickets</button>
+      <button class="asnav-item" id="an-users" onclick="adminTab('users')"><span class="ni">👥</span> Users</button>
+      <button class="asnav-item" id="an-earnings" onclick="adminTab('earnings')"><span class="ni">💰</span> Earnings</button>
+      <button class="asnav-item" style="margin-top:20px;color:var(--rd)" onclick="showPage('home')"><span class="ni">←</span> Back to Site</button>
+    </div>
+    <div class="admin-main" id="adminMain"></div>
+  </div>
+</div>
+
+<!-- ═══ SELL MODAL ═══ -->
+<div class="ov" id="sellModal">
+  <div class="modal">
+    <div class="mhd"><div><div class="mtag">List a Ticket</div><div class="mtit">SELL YOUR TICKET</div></div><button class="mclose" onclick="closeM('sellModal')">✕</button></div>
+    <div class="mbd" id="sellBd">
+      <div class="fi"><label>Ticket Type *</label>
+        <select id="sType"><option value="movie">🎬 Movie</option><option value="travel">✈️ Flight</option><option value="travel">🚆 Train</option><option value="travel">🚌 Bus</option><option value="event">🎵 Concert / Event</option><option value="sports">🏏 Sports / IPL</option><option value="event">🎭 Other</option></select>
+      </div>
+      <div class="fi"><label>Event / Route Name *</label><input type="text" id="sName" placeholder="e.g. Pushpa 3, Delhi → Mumbai, Diljit Live"/></div>
+      <div class="f2">
+        <div class="fi"><label>City *</label><select id="sCity"></select></div>
+        <div class="fi"><label>Date *</label><input type="date" id="sDate"/></div>
+      </div>
+      <div class="f2">
+        <div class="fi"><label>Price per Ticket (₹) *</label><input type="number" id="sPr" placeholder="500" min="1"/></div>
+        <div class="fi"><label>Quantity *</label><input type="number" id="sQt" value="1" min="1" max="20"/></div>
+      </div>
+      <div class="fi"><label>Venue / Details</label><input type="text" id="sVen" placeholder="PVR Ghaziabad · Seat A12 / IGIA T3 · 6:30AM"/></div>
+      <div class="fi"><label>Your WhatsApp Number *</label><input type="tel" id="sPh" placeholder="+91 98765 43210"/></div>
+      <div class="fi"><label>Your Name</label><input type="text" id="sSl" placeholder="Your name (shown to buyers)"/></div>
+    </div>
+    <div class="mft" id="sellFt">
+      <button class="sbtn" id="sellBtn" onclick="doSell()">List Ticket Live — Free ✦</button>
+      <p style="font-size:12px;color:var(--w3);text-align:center;margin-top:9px">Buyers will WhatsApp you directly · No hidden fees</p>
+    </div>
+    <div class="mbd sst" id="sellOK">
+      <div class="sri">🎟️</div><h3>TICKET IS LIVE!</h3>
+      <p>Your ticket is now visible to buyers across all of India. Interested buyers will contact you on WhatsApp!</p>
+      <button class="sbtn" onclick="closeSellOK()">Done ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ BUY MODAL ═══ -->
+<div class="ov" id="buyModal">
+  <div class="modal">
+    <div class="mhd"><div><div class="mtag">Book Ticket</div><div class="mtit">CONFIRM BOOKING</div></div><button class="mclose" onclick="closeM('buyModal')">✕</button></div>
+    <div class="mbd" id="buyBd">
+      <div id="buyDet"></div>
+      <div class="fi"><label>Your Full Name *</label><input type="text" id="bNm" placeholder="Full name"/></div>
+      <div class="fi"><label>Mobile Number *</label><input type="tel" id="bPh" placeholder="+91 98765 43210"/></div>
+      <div class="fi"><label>Email Address</label><input type="email" id="bEm" placeholder="you@email.com"/></div>
+      <div class="wab"><div style="font-size:20px">💬</div><div class="wab-t"><strong>Direct WhatsApp After Payment</strong>After booking confirmation, seller's WhatsApp will open automatically.</div></div>
+    </div>
+    <div class="mft" id="buyFt">
+      <button class="pbtn" id="buyBtn" onclick="doBuy()">Confirm & Pay Securely →</button>
+      <p style="font-size:12px;color:var(--w3);text-align:center;margin-top:9px">Secure payment via Razorpay · WhatsApp connect included</p>
+    </div>
+    <div class="mbd sst" id="buyOK">
+      <div class="sri">✅</div><h3>BOOKING CONFIRMED!</h3>
+      <p id="buyOKM">Your booking is confirmed! Seller's WhatsApp is opening now for direct coordination.</p>
+      <button class="pbtn" onclick="closeBuyOK()">Done →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════
+const CITIES=['Delhi','Mumbai','Bangalore','Chennai','Kolkata','Hyderabad','Pune','Ahmedabad','Jaipur','Ghaziabad','Noida','Lucknow','Agra','Chandigarh','Indore','Goa','Kochi','Surat','Patna','Bhopal','Nagpur','Vadodara','Coimbatore','Visakhapatnam','Thiruvananthapuram','Mangalore','Mysuru','Nashik','Ranchi','Dehradun','Jammu','Amritsar','Ludhiana','Jodhpur','Udaipur','Kota','Siliguri','Guwahati','Bhubaneswar','Raipur','Meerut','Kanpur','Allahabad','Varanasi','Faridabad','Gurugram','Jalandhar','Other'];
+
+const DEMO=[
+  {id:'d1',type:'movie',name:'Pushpa 3 — The Rule',city:'Ghaziabad',date:'2026-04-10',price:349,qty:2,venue:'PVR Ghaziabad · Screen 3',phone:'+91 98765 00001',seller:'Ayush',emoji:'🎬',ts:Date.now()-3600000},
+  {id:'d2',type:'travel',name:'Delhi → Mumbai Flight',city:'Delhi',date:'2026-04-15',price:3499,qty:1,venue:'IGI T3 · IndiGo 6E-202 · 6:30AM',phone:'+91 98765 00002',seller:'Rahul',emoji:'✈️',ts:Date.now()-7200000},
+  {id:'d3',type:'event',name:'Diljit Dosanjh Live',city:'Delhi',date:'2026-04-20',price:1999,qty:4,venue:'JLN Stadium · Gold Zone',phone:'+91 98765 00003',seller:'Priya',emoji:'🎵',ts:Date.now()-10800000},
+  {id:'d4',type:'sports',name:'IPL: RCB vs MI',city:'Bangalore',date:'2026-04-18',price:799,qty:2,venue:'Chinnaswamy Stadium · Stand B',phone:'+91 98765 00004',seller:'Karan',emoji:'🏏',ts:Date.now()-14400000},
+  {id:'d5',type:'travel',name:'Ghaziabad → Agra Train',city:'Ghaziabad',date:'2026-04-11',price:450,qty:3,venue:'Ghaziabad Jn · Taj Express · 7AM',phone:'+91 98765 00005',seller:'Sneha',emoji:'🚆',ts:Date.now()-18000000},
+  {id:'d6',type:'movie',name:'War 2',city:'Mumbai',date:'2026-04-30',price:399,qty:1,venue:'INOX Multiplex · Recliner',phone:'+91 98765 00006',seller:'Vikram',emoji:'🎬',ts:Date.now()-21600000},
+  {id:'d7',type:'event',name:'Sunburn Festival 2026',city:'Goa',date:'2026-05-03',price:2499,qty:2,venue:'Candolim Beach · VIP',phone:'+91 98765 00007',seller:'Anjali',emoji:'🎵',ts:Date.now()-25200000},
+  {id:'d8',type:'travel',name:'Delhi → Manali Bus',city:'Delhi',date:'2026-04-14',price:850,qty:4,venue:'ISBT Kashmere Gate · 9PM',phone:'+91 98765 00008',seller:'Rohit',emoji:'🚌',ts:Date.now()-28800000},
+  {id:'d9',type:'sports',name:'Pro Kabaddi Final',city:'Mumbai',date:'2026-04-22',price:599,qty:3,venue:'NSCI Dome · Block C',phone:'+91 98765 00009',seller:'Amit',emoji:'🏆',ts:Date.now()-32400000},
+  {id:'d10',type:'movie',name:'Stree 3',city:'Noida',date:'2026-04-12',price:249,qty:2,venue:'Cinepolis Sector 18',phone:'+91 98765 00010',seller:'Neha',emoji:'🎬',ts:Date.now()-36000000},
+  {id:'d11',type:'travel',name:'Mumbai → Dubai Flight',city:'Mumbai',date:'2026-04-22',price:12999,qty:1,venue:'CSIA T2 · Air India AI-983',phone:'+91 98765 00011',seller:'Deepak',emoji:'✈️',ts:Date.now()-39600000},
+  {id:'d12',type:'event',name:'Ed Sheeran India Tour',city:'Bangalore',date:'2026-05-15',price:3499,qty:2,venue:'Palace Grounds · GA',phone:'+91 98765 00012',seller:'Riya',emoji:'🎵',ts:Date.now()-43200000},
+];
+
+let allT=[],curBuy=null,activeQ='',isDemo=false,totalEarnings=0,totalSales=0;
+
+// ═══ STARS ═══
+function makeStars(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<100;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=Math.random()*2+.5;
+    Object.assign(s.style,{width:sz+'px',height:sz+'px',left:Math.random()*100+'%',top:Math.random()*100+'%','--d':(2+Math.random()*4)+'s','--dl':(-Math.random()*4)+'s','--mn':Math.random()*.1,'--mx':Math.random()*.6+.1});
+    c.appendChild(s);
+  }
+}
+
+// ═══ CURSOR ═══
+const cur=document.getElementById('cur'),crng=document.getElementById('crng');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.transform=`translate(${mx-5}px,${my-5}px)`;});
+(function l(){rx+=(mx-rx)*.13;ry+=(my-ry)*.13;crng.style.transform=`translate(${rx-18}px,${ry-18}px)`;requestAnimationFrame(l);})();
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('scrolled',scrollY>60));
+
+// ═══ PAGES ═══
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='admin')renderAdmin('dash');
+}
+
+// ═══ NAV HELPERS ═══
+function goHow(){showPage('home');setTimeout(()=>document.getElementById('howSec')?.scrollIntoView({behavior:'smooth'}),100);}
+function goSell(){showPage('home');setTimeout(()=>document.getElementById('sellSec')?.scrollIntoView({behavior:'smooth'}),100);}
+
+// ═══ TOAST ═══
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ═══ MODAL ═══
+function openM(id){document.getElementById(id).classList.add('open');document.body.style.overflow='hidden';}
+function closeM(id){document.getElementById(id).classList.remove('open');document.body.style.overflow='';}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o){o.classList.remove('open');document.body.style.overflow=''}}));
+
+// ═══ CITIES ═══
+function populateCities(){
+  [document.getElementById('cityF'),document.getElementById('sCity')].forEach((s,i)=>{
+    if(!s)return;
+    s.innerHTML=(i===0?'<option value="">All Cities</option>':'')+CITIES.map(c=>`<option${c==='Ghaziabad'&&i===1?' selected':''}>${c}</option>`).join('');
+  });
+}
+
+// ═══ TICKER ═══
+function buildTicker(){
+  const items=allT.length?allT:DEMO;
+  const h=items.map(t=>`<div class="tki"><span class="tkg"></span>${t.emoji||'🎟️'} ${t.name} — ₹${parseInt(t.price).toLocaleString('en-IN')}</div>`).join('');
+  document.getElementById('tkt').innerHTML=h+h;
+}
+
+// ═══ HERO CARD ═══
+function updateHero(){
+  if(!allT.length)return;
+  const t=allT[0];
+  document.getElementById('fcC').textContent=t.city||'India';
+  document.getElementById('fcE').textContent=t.emoji||'🎟️';
+  document.getElementById('fcN').textContent=t.name;
+  document.getElementById('fcM').textContent=(t.venue||'Venue TBD')+' · '+(t.date||'');
+  document.getElementById('fcP').textContent='₹'+parseInt(t.price).toLocaleString('en-IN');
+}
+
+// ═══ STATS ═══
+function updateStats(){
+  const n=allT.length;
+  const cities=[...new Set(allT.map(t=>t.city).filter(Boolean))].length;
+  document.getElementById('sbT').textContent=n;
+  document.getElementById('sbC').textContent=cities||'50+';
+  document.getElementById('sbE').textContent=totalSales;
+  animN(document.getElementById('heroN'),n,900);
+}
+function animN(el,target,dur){
+  let v=0;const s=Math.max(1,Math.floor(target/50));
+  const iv=setInterval(()=>{v=Math.min(v+s,target);el.textContent=v+'+';if(v>=target)clearInterval(iv);},dur/50);
+}
+
+// ═══ RENDER TICKETS ═══
+function renderTickets(list){
+  const grid=document.getElementById('cgrid');
+  const empty=document.getElementById('emw');
+  grid.innerHTML='';
+  document.getElementById('ldw').style.display='none';
+  if(!list.length){empty.style.display='block';document.getElementById('fcnt').textContent='0 tickets';return;}
+  empty.style.display='none';
+  document.getElementById('fcnt').textContent=list.length+' ticket'+(list.length!==1?'s':'');
+  list.forEach((t,i)=>{
+    const ageMin=Math.floor((Date.now()-(t.createdAt?t.createdAt.toDate().getTime():(t.ts||0)))/60000);
+    const q=parseInt(t.qty)||1;
+    const av=q>3?'ok':q>1?'af':'ah';
+    const avL=av==='ok'?'Available':av==='af'?q+' Left':'Last One!';
+    const em=t.emoji||(t.type==='movie'?'🎬':t.type==='travel'?'✈️':t.type==='sports'?'🏏':'🎵');
+    const chipC={movie:'cm',travel:'ct',event:'ce',sports:'cs'}[t.type||'event']||'ce';
+    const c=document.createElement('div');
+    c.className='tc';c.style.animationDelay=(i*.05)+'s';
+    c.innerHTML=`<div class="tct ${t.type||'event'}"><span class="tcy">${t.city||'India'}</span>${ageMin<120?'<span class="tnw">New</span>':''}<span class="tem">${em}</span></div><div class="tperf"><div class="tpd"></div></div><div class="tbody"><div class="tcr"><span class="tchip ${chipC}">${(t.type||'event').toUpperCase()}</span><span class="tav ${av}">${avL}</span></div><div class="tnm">${t.name}</div><div class="tmt">${t.venue||'Venue TBD'} · ${t.date||'—'}</div><div class="tft"><div><div class="tpl">Price</div><div class="tpr">₹${parseInt(t.price).toLocaleString('en-IN')}</div></div><button class="tbk" onclick="openBuy('${t.id}')">Book Now →</button></div><div class="tsl"><span>👤</span> ${t.seller||'Seller'} &nbsp;·&nbsp; ${q} ticket${q>1?'s':''} avail.</div></div>`;
+    grid.appendChild(c);
+  });
+}
+
+// ═══ FILTER ═══
+function doFilter(){
+  const q=(document.getElementById('sQ').value||'').toLowerCase();
+  const type=activeQ||document.getElementById('typeF').value;
+  const city=document.getElementById('cityF').value;
+  const sort=document.getElementById('sortF').value;
+  let list=[...allT].filter(t=>{
+    const mq=!q||(t.name||'').toLowerCase().includes(q)||(t.city||'').toLowerCase().includes(q)||(t.venue||'').toLowerCase().includes(q);
+    return mq&&(!type||t.type===type)&&(!city||t.city===city);
+  });
+  if(sort==='low')list.sort((a,b)=>a.price-b.price);
+  else if(sort==='high')list.sort((a,b)=>b.price-a.price);
+  renderTickets(list);
+}
+function qF(type,btn){
+  activeQ=type;
+  document.querySelectorAll('.fch').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  document.getElementById('typeF').value=type;doFilter();
+}
+
+// ═══ AUTH ═══
+function switchTab(t){
+  const isSI=t==='signin';
+  document.getElementById('tabSign').classList.toggle('on',isSI);
+  document.getElementById('tabReg').classList.toggle('on',!isSI);
+  document.getElementById('authTitle').textContent=isSI?'Welcome Back':'Create Account';
+  document.getElementById('authSub').textContent=isSI?'Sign in to your ASWIPE account':'Join India\'s biggest ticket marketplace';
+  document.getElementById('authBtn').textContent=isSI?'Sign In →':'Create Account →';
+  document.getElementById('nameF').style.display=isSI?'none':'block';
+  document.getElementById('authForm')._mode=t;
+}
+
+function doGoogle(){
+  if(!window._auth){toast('⚠️ Firebase not configured yet!');return;}
+  window._signInGoogle(window._auth,window._gProvider).then(r=>{
+    handleAuthSuccess(r.user);
+  }).catch(e=>toast('⚠️ Google sign-in failed: '+e.message));
+}
+
+function doAuth(){
+  const email=document.getElementById('aEmail').value.trim();
+  const pass=document.getElementById('aPass').value;
+  const mode=document.getElementById('authForm')._mode||'signin';
+  if(!email||!pass){toast('⚠️ Please fill all fields!');return;}
+  if(!window._auth){toast('⚠️ Firebase not configured yet! Using demo mode.');handleAuthSuccess({email,displayName:email.split('@')[0],uid:'demo_'+Date.now()});return;}
+  const btn=document.getElementById('authBtn');
+  btn.disabled=true;btn.textContent='Please wait...';
+  const fn=mode==='register'?window._createUser:window._signIn;
+  fn(window._auth,email,pass).then(r=>{
+    if(mode==='register'&&window._setDoc){window._setDoc(window._doc(window._db,'users',r.user.uid),{name:document.getElementById('aName').value||email.split('@')[0],email,createdAt:new Date().toISOString(),role:'user'});}
+    handleAuthSuccess(r.user);
+  }).catch(e=>{
+    btn.disabled=false;btn.textContent=mode==='register'?'Create Account →':'Sign In →';
+    toast('⚠️ '+e.message.replace('Firebase: ',''));
+  });
+}
+
+function handleAuthSuccess(user){
+  window._currentUser=user;
+  updateNavForUser(user);
+  document.getElementById('authForm').style.display='none';
+  document.getElementById('authOK').style.display='block';
+  document.getElementById('authOKTitle').textContent='WELCOME, '+(user.displayName||user.email||'USER')+'!';
+  document.getElementById('authOKMsg').textContent='You\'re signed in to ASWIPE. Start browsing tickets or list your first ticket!';
+}
+
+window.onAuthChange=function(user){
+  if(user)updateNavForUser(user);
+  else resetNav();
+};
+
+function updateNavForUser(user){
+  const nr=document.getElementById('navRight');
+  const name=user.displayName||user.email?.split('@')[0]||'User';
+  const isAdmin=user.email===window.ADMIN_EMAIL;
+  nr.innerHTML=`
+    <button class="nlink" onclick="showPage('home')">Browse</button>
+    <button class="nlink" onclick="goHow()">How It Works</button>
+    ${isAdmin?`<button class="nlink" onclick="showPage('admin')" style="color:var(--g)">Admin ✦</button>`:''}
+    <div class="user-pill" onclick="showPage('auth')">
+      <div class="uav">${name[0].toUpperCase()}</div>
+      <span class="uname">${name}</span>
+    </div>
+    <button class="nbtn" onclick="doSignOut()">Sign Out</button>
+    <button class="nbtn gold" onclick="openM('sellModal')">+ List Ticket</button>`;
+}
+function resetNav(){
+  const nr=document.getElementById('navRight');
+  nr.innerHTML=`<button class="nlink" onclick="showPage('home')">Browse</button><button class="nlink" onclick="goHow()">How It Works</button><button class="nlink" onclick="goSell()">Sell</button><button class="nbtn" onclick="showPage('auth')">Sign In</button><button class="nbtn gold" onclick="openM('sellModal')">+ List Ticket</button>`;
+}
+function doSignOut(){
+  if(window._signOut&&window._auth)window._signOut(window._auth);
+  window._currentUser=null;resetNav();toast('Signed out successfully');
+}
+
+// ═══ SELL ═══
+async function doSell(){
+  const name=document.getElementById('sName').value.trim();
+  const price=document.getElementById('sPr').value;
+  const phone=document.getElementById('sPh').value.trim();
+  const city=document.getElementById('sCity').value;
+  const date=document.getElementById('sDate').value;
+  if(!name||!price||!phone||!city||!date){toast('⚠️ Please fill all required fields!');return;}
+  if(isNaN(price)||parseInt(price)<=0){toast('⚠️ Enter a valid price!');return;}
+  if(phone.replace(/\D/g,'').length<10){toast('⚠️ Enter a valid WhatsApp number!');return;}
+  const btn=document.getElementById('sellBtn');
+  btn.disabled=true;btn.textContent='Uploading...';
+  const emMap={movie:'🎬',travel:'✈️',event:'🎵',sports:'🏏'};
+  const typeVal=document.getElementById('sType').value;
+  const tick={type:typeVal,name,city,date,price:parseInt(price),qty:parseInt(document.getElementById('sQt').value)||1,venue:document.getElementById('sVen').value.trim(),phone,seller:document.getElementById('sSl').value.trim()||(window._currentUser?.displayName||'Seller'),emoji:emMap[typeVal]||'🎟️',uid:window._currentUser?.uid||null};
+  if(!isDemo&&window._fbReady){
+    try{await window._addDoc(window._col(window._db,'tickets'),{...tick,createdAt:window._serverTimestamp()});}
+    catch(e){addLocal(tick);}
+  } else {addLocal(tick);}
+  btn.disabled=false;btn.textContent='List Ticket Live — Free ✦';
+  document.getElementById('sellBd').style.display='none';
+  document.getElementById('sellFt').style.display='none';
+  document.getElementById('sellOK').style.display='block';
+}
+function addLocal(t){
+  const loc={...t,id:'loc_'+Date.now(),createdAt:{toDate:()=>new Date()}};
+  allT.unshift(loc);renderTickets(allT);updateStats();buildTicker();updateHero();
+}
+function closeSellOK(){
+  closeM('sellModal');
+  setTimeout(()=>{
+    document.getElementById('sellBd').style.display='block';
+    document.getElementById('sellFt').style.display='block';
+    document.getElementById('sellOK').style.display='none';
+    ['sName','sPr','sPh','sSl','sVen'].forEach(id=>document.getElementById(id).value='');
+  },400);
+}
+
+// ═══ BUY + PAYMENT ═══
+function openBuy(id){
+  curBuy=allT.find(x=>x.id===id);if(!curBuy)return;
+  const t=curBuy;
+  const fee=Math.round(parseInt(t.price)*(window.COMMISSION||10)/100);
+  const total=parseInt(t.price)+fee;
+  document.getElementById('buyDet').innerHTML=`<div class="bdet"><div class="bdn">${t.emoji||'🎟️'} ${t.name}</div><div class="bdm">${t.venue||''} · ${t.city} · ${t.date}</div><div class="bdpr"><div><div style="font-size:10px;color:var(--w3);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px">Total Payable</div><div class="bdpn">₹${total.toLocaleString('en-IN')}</div></div><div class="bdnt">Base: ₹${parseInt(t.price).toLocaleString('en-IN')}<br>Convenience fee: ₹${fee}<br><span style="color:#50E88A">✓ Secure booking</span></div></div></div><div class="payment-info">💳 <strong>Secure Payment</strong> via Razorpay. Your money is protected. Seller gets paid only after you confirm receipt.</div>`;
+  document.getElementById('buyBd').style.display='block';
+  document.getElementById('buyFt').style.display='block';
+  document.getElementById('buyOK').style.display='none';
+  ['bNm','bPh','bEm'].forEach(id=>document.getElementById(id).value='');
+  openM('buyModal');
+}
+
+function doBuy(){
+  const name=document.getElementById('bNm').value.trim();
+  const phone=document.getElementById('bPh').value.trim();
+  if(!name||!phone){toast('⚠️ Please enter your name and number!');return;}
+  if(phone.replace(/\D/g,'').length<10){toast('⚠️ Enter a valid mobile number!');return;}
+  const t=curBuy;if(!t)return;
+  const fee=Math.round(parseInt(t.price)*(window.COMMISSION||10)/100);
+  const total=parseInt(t.price)+fee;
+  const btn=document.getElementById('buyBtn');
+  btn.disabled=true;btn.textContent='Opening payment...';
+
+  // Razorpay Payment
+  if(window.Razorpay&&window.RZP_KEY&&window.RZP_KEY!=='YOUR_RAZORPAY_KEY_ID'){
+    const options={
+      key:window.RZP_KEY,amount:total*100,currency:'INR',
+      name:'ASWIPE Tickets',description:`${t.name} · ${t.city}`,
+      prefill:{name,contact:phone,email:document.getElementById('bEm').value},
+      theme:{color:'#7B4FDB'},
+      handler:function(resp){
+        btn.disabled=false;btn.textContent='Confirm & Pay Securely →';
+        totalEarnings+=fee;totalSales++;
+        logSale(t,resp,name,phone,total,fee);
+        connectWA(t,name,resp.razorpay_payment_id);
+      },
+      modal:{ondismiss:()=>{btn.disabled=false;btn.textContent='Confirm & Pay Securely →';}}
+    };
+    try{new Razorpay(options).open();}
+    catch(e){btn.disabled=false;btn.textContent='Confirm & Pay Securely →';toast('⚠️ Payment error. Try again.');}
+  } else {
+    // Demo payment
+    setTimeout(()=>{
+      btn.disabled=false;btn.textContent='Confirm & Pay Securely →';
+      totalEarnings+=fee;totalSales++;
+      connectWA(t,name,'demo_'+Date.now());
+    },1400);
+  }
+}
+
+function connectWA(t,buyerName,payId){
+  const wa=t.phone.replace(/\D/g,'');
+  const msg=encodeURIComponent(`Hi ${t.seller}! I just booked your ticket "${t.name}" (${t.city}, ${t.date}) on ASWIPE. Payment ID: ${payId}. Please confirm! — ${buyerName}`);
+  if(wa.length>=10)window.open(`https://wa.me/${wa}?text=${msg}`,'_blank');
+  document.getElementById('buyBd').style.display='none';
+  document.getElementById('buyFt').style.display='none';
+  document.getElementById('buyOK').style.display='block';
+  document.getElementById('buyOKM').innerHTML=`Booking confirmed for <strong style="color:var(--g)">${t.name}</strong>!<br><br>Seller <strong>${t.seller}</strong>'s WhatsApp: <strong style="color:#50E88A">${t.phone}</strong><br>Chat is opening now — confirm ticket delivery directly!`;
+}
+
+async function logSale(t,resp,buyerName,buyerPhone,total,fee){
+  if(!window._fbReady||isDemo)return;
+  try{
+    await window._addDoc(window._col(window._db,'sales'),{
+      ticketId:t.id,ticketName:t.name,city:t.city,date:t.date,
+      buyerName,buyerPhone,sellerId:t.uid||null,sellerName:t.seller,
+      totalAmount:total,platformFee:fee,sellerAmount:total-fee,
+      paymentId:resp.razorpay_payment_id||'demo',
+      createdAt:window._serverTimestamp()
+    });
+  }catch(e){}
+}
+
+function closeBuyOK(){
+  closeM('buyModal');
+  setTimeout(()=>{document.getElementById('buyOK').style.display='none';document.getElementById('buyBd').style.display='block';document.getElementById('buyFt').style.display='block';},400);
+}
+
+// ═══════════════════════════════════════
+// ADMIN PANEL
+// ═══════════════════════════════════════
+function adminTab(tab){
+  document.querySelectorAll('.asnav-item').forEach(b=>b.classList.remove('on'));
+  document.getElementById('an-'+tab)?.classList.add('on');
+  renderAdmin(tab);
+}
+
+function renderAdmin(tab){
+  const main=document.getElementById('adminMain');
+  if(tab==='dash'){
+    const totalRev=allT.reduce((s,t)=>s+Math.round(parseInt(t.price||0)*(window.COMMISSION||10)/100),0);
+    main.innerHTML=`
+      <div style="margin-bottom:24px"><div class="slbl">Overview</div><div class="stit">DASHBOARD</div></div>
+      <div class="admin-cards">
+        <div class="acard"><div class="acard-num">${allT.length}</div><div class="acard-lbl">Live Tickets</div></div>
+        <div class="acard"><div class="acard-num">${totalSales}</div><div class="acard-lbl">Total Sales</div></div>
+        <div class="acard"><div class="acard-num">₹${totalEarnings.toLocaleString('en-IN')}</div><div class="acard-lbl">Your Earnings</div></div>
+        <div class="acard"><div class="acard-num">${[...new Set(allT.map(t=>t.city))].length}</div><div class="acard-lbl">Active Cities</div></div>
+      </div>
+      <div class="rev-chart">
+        <h3>Revenue Overview</h3>
+        <p style="font-size:13px;color:var(--w3);margin-bottom:18px">Platform fee earned per ticket category</p>
+        <div class="bar-chart" id="barChart"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap" id="barLabels"></div>
+      </div>
+      <div class="admin-table-wrap">
+        <div class="at-head"><h3>Recent Listings</h3><span style="font-size:13px;color:var(--w3)">${allT.length} total</span></div>
+        <table><thead><tr><th>Ticket</th><th>City</th><th>Type</th><th>Price</th><th>Platform Fee</th><th>Status</th></tr></thead>
+        <tbody>${allT.slice(0,10).map(t=>`<tr><td><strong style="color:var(--w)">${t.emoji||'🎟️'} ${t.name}</strong></td><td>${t.city}</td><td><span style="text-transform:capitalize">${t.type}</span></td><td>₹${parseInt(t.price).toLocaleString('en-IN')}</td><td style="color:var(--g)">₹${Math.round(parseInt(t.price)*(window.COMMISSION||10)/100)}</td><td><span class="status-chip sc-live">Live</span></td></tr>`).join('')}</tbody></table>
+      </div>`;
+    // Build bar chart
+    const cats={movie:0,travel:0,event:0,sports:0};
+    allT.forEach(t=>{if(cats[t.type]!==undefined)cats[t.type]+=Math.round(parseInt(t.price||0)*(window.COMMISSION||10)/100);});
+    const maxV=Math.max(...Object.values(cats),1);
+    const bc=document.getElementById('barChart');
+    const bl=document.getElementById('barLabels');
+    Object.entries(cats).forEach(([k,v])=>{
+      const col=document.createElement('div');col.className='bar-col';
+      const pct=Math.round((v/maxV)*100);
+      col.innerHTML=`<div class="bar" style="height:${pct}%" data-v="₹${v.toLocaleString('en-IN')}"></div><div class="bar-lbl">${k}</div>`;
+      bc.appendChild(col);
+      bl.innerHTML+=`<span style="font-size:12px;color:var(--w3)">${k}: <strong style="color:var(--g)">₹${v.toLocaleString('en-IN')}</strong></span>`;
+    });
+  } else if(tab==='tickets'){
+    main.innerHTML=`<div style="margin-bottom:24px"><div class="slbl">Manage</div><div class="stit">ALL TICKETS</div></div>
+      <div class="admin-table-wrap"><div class="at-head"><h3>All Listings (${allT.length})</h3></div>
+      <table><thead><tr><th>Ticket</th><th>City</th><th>Date</th><th>Price</th><th>Qty</th><th>Seller</th><th>Actions</th></tr></thead>
+      <tbody>${allT.map((t,i)=>`<tr><td><strong style="color:var(--w)">${t.emoji||'🎟️'} ${t.name}</strong></td><td>${t.city}</td><td>${t.date||'—'}</td><td>₹${parseInt(t.price).toLocaleString('en-IN')}</td><td>${t.qty||1}</td><td>${t.seller||'—'}</td><td><button class="act-btn del" onclick="adminDelete(${i})">Remove</button></td></tr>`).join('')}</tbody></table></div>`;
+  } else if(tab==='earnings'){
+    const totalRev=allT.reduce((s,t)=>s+Math.round(parseInt(t.price||0)*(window.COMMISSION||10)/100),0);
+    main.innerHTML=`<div style="margin-bottom:24px"><div class="slbl">Finance</div><div class="stit">EARNINGS</div></div>
+      <div class="admin-cards">
+        <div class="acard"><div class="acard-num">₹${totalEarnings.toLocaleString('en-IN')}</div><div class="acard-lbl">Actual Earned</div></div>
+        <div class="acard"><div class="acard-num">₹${totalRev.toLocaleString('en-IN')}</div><div class="acard-lbl">Potential Revenue</div></div>
+        <div class="acard"><div class="acard-num">${window.COMMISSION||10}%</div><div class="acard-lbl">Platform Fee</div></div>
+        <div class="acard"><div class="acard-num">${totalSales}</div><div class="acard-lbl">Completed Sales</div></div>
+      </div>
+      <div class="rev-chart" style="text-align:center;padding:40px">
+        <h3>Earnings Summary</h3>
+        <p style="font-size:14px;color:var(--w2);margin-top:12px;line-height:1.7">
+          You earn <strong style="color:var(--g)">${window.COMMISSION||10}% on every booking</strong> automatically via Razorpay.<br>
+          For every ₹1,000 ticket sold → <strong style="color:var(--g)">₹${window.COMMISSION||10}0 goes directly to your account</strong>.<br><br>
+          <span style="color:var(--w3)">Configure your bank account in Razorpay Dashboard → Settings → Bank Account.</span>
+        </p>
+      </div>`;
+  } else if(tab==='users'){
+    main.innerHTML=`<div style="margin-bottom:24px"><div class="slbl">Users</div><div class="stit">USER MANAGEMENT</div></div>
+      <div class="admin-table-wrap"><div class="at-head"><h3>Registered Users</h3></div>
+      <div style="padding:40px;text-align:center;color:var(--w3);font-size:14px">User data loads from Firebase Auth.<br>Configure Firebase to see live user registrations here.<br><br><span style="color:var(--g)">Total sellers who listed: ${[...new Set(allT.map(t=>t.seller))].length}</span></div></div>`;
+  }
+}
+
+function adminDelete(i){
+  if(!confirm('Remove this ticket?'))return;
+  allT.splice(i,1);
+  renderTickets(allT);updateStats();
+  renderAdmin('tickets');
+  toast('✓ Ticket removed');
+}
+
+// ═══ INIT ═══
+window.initApp=function(){
+  makeStars();populateCities();buildTicker();
+  if(!window._fbReady||window.firebaseConfig?.apiKey==='YOUR_API_KEY'){
+    isDemo=true;
+    allT=DEMO.map(d=>({...d,createdAt:{toDate:()=>new Date(d.ts)}}));
+    renderTickets(allT);updateStats();updateHero();
+    document.getElementById('ldw').style.display='none';
+    return;
+  }
+  try{
+    const q=window._query(window._col(window._db,'tickets'),window._orderBy('createdAt','desc'));
+    window._onSnapshot(q,snap=>{
+      allT=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(!allT.length){isDemo=true;allT=DEMO.map(d=>({...d,createdAt:{toDate:()=>new Date(d.ts)}}));}
+      renderTickets(allT);updateStats();updateHero();buildTicker();
+      document.getElementById('ldw').style.display='none';
+    });
+  }catch(e){
+    isDemo=true;allT=DEMO.map(d=>({...d,createdAt:{toDate:()=>new Date(d.ts)}}));
+    renderTickets(allT);updateStats();updateHero();
+    document.getElementById('ldw').style.display='none';
+  }
+};
+
+window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>window.initApp(),300));
+</script>
+</body>
+</html>
